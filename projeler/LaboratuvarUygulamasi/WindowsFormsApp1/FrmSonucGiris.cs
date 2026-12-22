@@ -19,6 +19,15 @@ namespace WindowsFormsApp1
 
         private void FrmSonucGiris_Load(object sender, EventArgs e)
         {
+            TemaYardimcisi.FormuTemala(this);
+            TemaYardimcisi.EkranaSigdir(this, 980, 620);
+            TemaYardimcisi.ButonBirincil(btnListeyeEkle);
+            TemaYardimcisi.ButonBirincil(btnKaydet);
+            TemaYardimcisi.ButonIkincil(btnSepettenCikar);
+            TemaYardimcisi.ButonIkincil(btnSepetiTemizle);
+            TemaYardimcisi.ButonKoyu(btnTahlilSil);
+            TemaYardimcisi.ButonIkincil(btnYenile);
+
             _yukleniyor = true;
             cmbKategoriFiltre.SelectedIndex = 0;
             HastalariYukle();
@@ -134,6 +143,8 @@ namespace WindowsFormsApp1
                     throw new ArgumentException("Ölçüm birimi boş bırakılamaz.");
 
                 int turId = Convert.ToInt32(seciliTur["TahlilTurID"]);
+                if (_sepetTahliller.Exists(t => t.TahlilTurID == turId))
+                    throw new ArgumentException("Bu tahlil türü zaten sepette mevcut. Farklı bir tahlil seçin veya mevcut satırı çıkarın.");
                 string kategori = Convert.ToString(seciliTur["Kategori"]);
                 string ad = Convert.ToString(seciliTur["TahlilAdi"]);
                 string beklenenBirim = Convert.ToString(seciliTur["Birim"]);
@@ -235,7 +246,7 @@ namespace WindowsFormsApp1
 
         private void btnTahlilSil_Click(object sender, EventArgs e)
         {
-            if (dgvTahliller.SelectedRows.Count == 0)
+            if (dgvTahliller.SelectedRows.Count == 0 || dgvTahliller.SelectedRows[0].Cells["TahlilID"].Value == DBNull.Value)
             {
                 MessageBox.Show("Lütfen silinecek tahlil satırını seçin.", "Uyarı", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return;

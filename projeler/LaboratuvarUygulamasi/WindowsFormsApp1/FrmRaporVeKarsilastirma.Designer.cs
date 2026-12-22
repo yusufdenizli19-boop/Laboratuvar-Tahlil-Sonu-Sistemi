@@ -24,6 +24,7 @@
         private System.Windows.Forms.DataGridView dgvSonuclar;
         private System.Windows.Forms.GroupBox grpAksiyon;
         private System.Windows.Forms.Button btnFarkHesapla;
+        private System.Windows.Forms.Button btnPdfRapor;
         private System.Windows.Forms.Label lblDoktorNotu;
         private System.Windows.Forms.TextBox txtDoktorNotu;
         private System.Windows.Forms.Button btnOnayla;
@@ -70,6 +71,7 @@
             this.txtDoktorNotu = new System.Windows.Forms.TextBox();
             this.lblDoktorNotu = new System.Windows.Forms.Label();
             this.btnFarkHesapla = new System.Windows.Forms.Button();
+            this.btnPdfRapor = new System.Windows.Forms.Button();
             this.dgvSonuclar = new System.Windows.Forms.DataGridView();
             this.grpFiltre = new System.Windows.Forms.GroupBox();
             this.btnFiltreTemizle = new System.Windows.Forms.Button();
@@ -305,6 +307,7 @@
             this.grpAksiyon.Controls.Add(this.btnOnayla);
             this.grpAksiyon.Controls.Add(this.txtDoktorNotu);
             this.grpAksiyon.Controls.Add(this.lblDoktorNotu);
+            this.grpAksiyon.Controls.Add(this.btnPdfRapor);
             this.grpAksiyon.Controls.Add(this.btnFarkHesapla);
             this.grpAksiyon.Location = new System.Drawing.Point(12, 504);
             this.grpAksiyon.Name = "grpAksiyon";
@@ -320,16 +323,26 @@
             this.btnFarkHesapla.ForeColor = System.Drawing.Color.White;
             this.btnFarkHesapla.Location = new System.Drawing.Point(14, 28);
             this.btnFarkHesapla.Name = "btnFarkHesapla";
-            this.btnFarkHesapla.Size = new System.Drawing.Size(210, 34);
+            this.btnFarkHesapla.Size = new System.Drawing.Size(175, 34);
             this.btnFarkHesapla.TabIndex = 0;
-            this.btnFarkHesapla.Text = "2 Satır Seç & Fark Hesapla (-)";
+            this.btnFarkHesapla.Text = "2 Satır Seç & Fark (-)";
             this.btnFarkHesapla.UseVisualStyleBackColor = false;
             this.btnFarkHesapla.Click += new System.EventHandler(this.btnFarkHesapla_Click);
+            // 
+            // btnPdfRapor
+            // 
+            this.btnPdfRapor.Location = new System.Drawing.Point(197, 28);
+            this.btnPdfRapor.Name = "btnPdfRapor";
+            this.btnPdfRapor.Size = new System.Drawing.Size(115, 34);
+            this.btnPdfRapor.TabIndex = 5;
+            this.btnPdfRapor.Text = "PDF Rapor Al";
+            this.btnPdfRapor.UseVisualStyleBackColor = true;
+            this.btnPdfRapor.Click += new System.EventHandler(this.btnPdfRapor_Click);
             // 
             // lblDoktorNotu
             // 
             this.lblDoktorNotu.AutoSize = true;
-            this.lblDoktorNotu.Location = new System.Drawing.Point(242, 36);
+            this.lblDoktorNotu.Location = new System.Drawing.Point(322, 36);
             this.lblDoktorNotu.Name = "lblDoktorNotu";
             this.lblDoktorNotu.Size = new System.Drawing.Size(80, 17);
             this.lblDoktorNotu.TabIndex = 1;
@@ -339,9 +352,9 @@
             // 
             this.txtDoktorNotu.Anchor = ((System.Windows.Forms.AnchorStyles)(((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Left) 
             | System.Windows.Forms.AnchorStyles.Right)));
-            this.txtDoktorNotu.Location = new System.Drawing.Point(328, 33);
+            this.txtDoktorNotu.Location = new System.Drawing.Point(408, 33);
             this.txtDoktorNotu.Name = "txtDoktorNotu";
-            this.txtDoktorNotu.Size = new System.Drawing.Size(320, 23);
+            this.txtDoktorNotu.Size = new System.Drawing.Size(240, 23);
             this.txtDoktorNotu.TabIndex = 2;
             // 
             // btnOnayla
@@ -593,8 +606,9 @@
             // 
             // FrmRaporVeKarsilastirma
             // 
-            this.AutoScaleDimensions = new System.Drawing.SizeF(7F, 15F);
-            this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
+            this.AutoScaleDimensions = new System.Drawing.SizeF(96F, 96F);
+            this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Dpi;
+            this.AutoScroll = true;
             this.ClientSize = new System.Drawing.Size(1020, 620);
             this.Controls.Add(this.tabRaporlar);
             this.MinimumSize = new System.Drawing.Size(900, 560);

@@ -1,7 +1,8 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Configuration;
 using System.Data;
+using System.Linq;
 using Microsoft.Data.SqlClient;
 using LabSistemi.Models;
 
@@ -12,6 +13,7 @@ namespace LabSistemi.DataAccess
         private readonly string _connStr = @"Server=.\SQLEXPRESS;Database=LaboratuvarDB;Trusted_Connection=True;TrustServerCertificate=True;";
         private SqlConnection _conn;
         private bool _disposed = false;
+        private static bool _semaKontrolEdildi = false;
 
         public VeriTabani()
         {
@@ -27,9 +29,38 @@ namespace LabSistemi.DataAccess
         {
             if (_disposed)
                 throw new ObjectDisposedException(nameof(VeriTabani));
+            if (_conn.State == ConnectionState.Broken)
+                _conn.Close();
             if (_conn.State != ConnectionState.Open)
                 _conn.Open();
+
+            if (!_semaKontrolEdildi)
+            {
+                _semaKontrolEdildi = true;
+                EksikKolonlariTamamla();
+            }
+
             return _conn;
+        }
+
+        private void EksikKolonlariTamamla()
+        {
+            try
+            {
+                const string sql = @"
+                    IF OBJECT_ID('dbo.TahlilTurleri', 'U') IS NOT NULL AND COL_LENGTH('dbo.TahlilTurleri', 'AltParametre') IS NULL
+                        ALTER TABLE dbo.TahlilTurleri ADD AltParametre NVARCHAR(60) NULL;
+                    IF OBJECT_ID('dbo.Tahliller', 'U') IS NOT NULL AND COL_LENGTH('dbo.Tahliller', 'DoktorNotu') IS NULL
+                        ALTER TABLE dbo.Tahliller ADD DoktorNotu NVARCHAR(250) NULL;";
+                using (var cmd = new SqlCommand(sql, _conn))
+                {
+                    cmd.ExecuteNonQuery();
+                }
+            }
+            catch
+            {
+                // Şema güncelleme yetkisi yoksa sorguların normal akışını kesme
+            }
         }
 
         public bool BaglantiTestEt(out string hataMesaji)
@@ -52,13 +83,20 @@ namespace LabSistemi.DataAccess
         {
             if (h is null) throw new ArgumentNullException(nameof(h));
             const string sql = "INSERT INTO Hastalar (TCKimlikNo, AdSoyad, DogumTarihi, Cinsiyet) VALUES (@tc, @ad, @dt, @cins)";
-            using (var cmd = new SqlCommand(sql, BaglantiAc()))
+            try
             {
-                cmd.Parameters.AddWithValue("@tc", h.TCKimlikNo);
-                cmd.Parameters.AddWithValue("@ad", h.AdSoyad);
-                cmd.Parameters.AddWithValue("@dt", (object)h.DogumTarihi ?? DBNull.Value);
-                cmd.Parameters.AddWithValue("@cins", h.Cinsiyet ?? "Genel");
-                cmd.ExecuteNonQuery();
+                using (var cmd = new SqlCommand(sql, BaglantiAc()))
+                {
+                    cmd.Parameters.AddWithValue("@tc", h.TCKimlikNo);
+                    cmd.Parameters.AddWithValue("@ad", h.AdSoyad);
+                    cmd.Parameters.AddWithValue("@dt", (object)h.DogumTarihi ?? DBNull.Value);
+                    cmd.Parameters.AddWithValue("@cins", h.Cinsiyet ?? "Genel");
+                    cmd.ExecuteNonQuery();
+                }
+            }
+            catch (SqlException ex) when (ex.Number == 2627 || ex.Number == 2601)
+            {
+                throw new InvalidOperationException("Bu TC Kimlik Numarası ile kayıtlı bir hasta zaten mevcut.", ex);
             }
         }
 
@@ -70,14 +108,21 @@ namespace LabSistemi.DataAccess
             const string sql = @"UPDATE Hastalar 
                                  SET TCKimlikNo = @tc, AdSoyad = @ad, DogumTarihi = @dt, Cinsiyet = @cins
                                  WHERE HastaID = @id";
-            using (var cmd = new SqlCommand(sql, BaglantiAc()))
+            try
             {
-                cmd.Parameters.AddWithValue("@id", h.HastaID);
-                cmd.Parameters.AddWithValue("@tc", h.TCKimlikNo);
-                cmd.Parameters.AddWithValue("@ad", h.AdSoyad);
-                cmd.Parameters.AddWithValue("@dt", (object)h.DogumTarihi ?? DBNull.Value);
-                cmd.Parameters.AddWithValue("@cins", h.Cinsiyet ?? "Genel");
-                cmd.ExecuteNonQuery();
+                using (var cmd = new SqlCommand(sql, BaglantiAc()))
+                {
+                    cmd.Parameters.AddWithValue("@id", h.HastaID);
+                    cmd.Parameters.AddWithValue("@tc", h.TCKimlikNo);
+                    cmd.Parameters.AddWithValue("@ad", h.AdSoyad);
+                    cmd.Parameters.AddWithValue("@dt", (object)h.DogumTarihi ?? DBNull.Value);
+                    cmd.Parameters.AddWithValue("@cins", h.Cinsiyet ?? "Genel");
+                    cmd.ExecuteNonQuery();
+                }
+            }
+            catch (SqlException ex) when (ex.Number == 2627 || ex.Number == 2601)
+            {
+                throw new InvalidOperationException("Bu TC Kimlik Numarası başka bir hastada zaten kayıtlı.", ex);
             }
         }
 
@@ -105,25 +150,44 @@ namespace LabSistemi.DataAccess
             }
         }
 
-        private bool AltParametreKolonuVarMi()
+        /// <summary>
+        /// TC Kimlik No ile hasta girişi için hasta kaydını getirir.
+        /// </summary>
+        public Hasta HastaTCileGetir(string tcKimlikNo)
         {
-            const string sql = "SELECT CASE WHEN COL_LENGTH('dbo.TahlilTurleri', 'AltParametre') IS NOT NULL THEN 1 ELSE 0 END";
+            string temizTc = (tcKimlikNo ?? string.Empty).Trim();
+            if (temizTc.Length != 11 || !temizTc.All(char.IsDigit))
+                throw new ArgumentException("TC Kimlik No 11 haneli rakamlardan oluşmalıdır.");
+
+            const string sql = "SELECT TOP 1 HastaID, TCKimlikNo, AdSoyad, DogumTarihi, Cinsiyet FROM Hastalar WHERE TCKimlikNo = @tc";
             using (var cmd = new SqlCommand(sql, BaglantiAc()))
             {
-                return Convert.ToInt32(cmd.ExecuteScalar()) == 1;
+                cmd.Parameters.AddWithValue("@tc", temizTc);
+                using (var dr = cmd.ExecuteReader())
+                {
+                    if (dr.Read())
+                    {
+                        DateTime? dt = dr["DogumTarihi"] == DBNull.Value ? (DateTime?)null : Convert.ToDateTime(dr["DogumTarihi"]);
+                        string cinsiyet = Convert.ToString(dr["Cinsiyet"]);
+                        Hasta h = dt.HasValue
+                            ? new Hasta(Convert.ToString(dr["AdSoyad"]), Convert.ToString(dr["TCKimlikNo"]), dt.Value, cinsiyet)
+                            : new Hasta(Convert.ToString(dr["AdSoyad"]), Convert.ToString(dr["TCKimlikNo"]));
+                        h.HastaID = Convert.ToInt32(dr["HastaID"]);
+                        return h;
+                    }
+                }
             }
+            return null;
         }
 
         // ===================== TAHLİL TÜRLERİ CRUD =====================
         public DataTable TahlilTurleriGetir(string arama = "", string kategori = "Tümü")
         {
-            bool altVar = AltParametreKolonuVarMi();
-            string altSecim = altVar ? "ISNULL(AltParametre, '')" : "''";
-            string sql = $@"SELECT TahlilTurID, TahlilAdi, Kategori, Birim, {altSecim} AS AltParametre
-                            FROM TahlilTurleri
-                            WHERE (@ara = '' OR TahlilAdi LIKE '%' + @ara + '%' OR Birim LIKE '%' + @ara + '%')
-                              AND (@kat = 'Tümü' OR Kategori = @kat)
-                            ORDER BY Kategori, TahlilAdi";
+            const string sql = @"SELECT TahlilTurID, TahlilAdi, Kategori, Birim, ISNULL(AltParametre, '') AS AltParametre
+                                 FROM TahlilTurleri
+                                 WHERE (@ara = '' OR TahlilAdi LIKE '%' + @ara + '%' OR Birim LIKE '%' + @ara + '%')
+                                   AND (@kat = 'Tümü' OR Kategori = @kat)
+                                 ORDER BY Kategori, TahlilAdi";
             using (var da = new SqlDataAdapter(sql, BaglantiAc()))
             {
                 da.SelectCommand.Parameters.AddWithValue("@ara", (arama ?? string.Empty).Trim());
@@ -137,18 +201,22 @@ namespace LabSistemi.DataAccess
         public void TahlilTuruEkle(string tahlilAdi, string kategori, string birim, string altParametre)
         {
             DogrulaTahlilTuru(tahlilAdi, kategori, birim);
-            bool altVar = AltParametreKolonuVarMi();
-            string sql = altVar
-                ? @"INSERT INTO TahlilTurleri (TahlilAdi, Kategori, Birim, AltParametre) VALUES (@ad, @kat, @birim, @alt)"
-                : @"INSERT INTO TahlilTurleri (TahlilAdi, Kategori, Birim) VALUES (@ad, @kat, @birim)";
-            using (var cmd = new SqlCommand(sql, BaglantiAc()))
+            const string sql = @"INSERT INTO TahlilTurleri (TahlilAdi, Kategori, Birim, AltParametre)
+                                 VALUES (@ad, @kat, @birim, @alt)";
+            try
             {
-                cmd.Parameters.AddWithValue("@ad", tahlilAdi.Trim());
-                cmd.Parameters.AddWithValue("@kat", kategori.Trim());
-                cmd.Parameters.AddWithValue("@birim", birim.Trim());
-                if (altVar)
+                using (var cmd = new SqlCommand(sql, BaglantiAc()))
+                {
+                    cmd.Parameters.AddWithValue("@ad", tahlilAdi.Trim());
+                    cmd.Parameters.AddWithValue("@kat", kategori.Trim());
+                    cmd.Parameters.AddWithValue("@birim", birim.Trim());
                     cmd.Parameters.AddWithValue("@alt", string.IsNullOrWhiteSpace(altParametre) ? (object)DBNull.Value : altParametre.Trim());
-                cmd.ExecuteNonQuery();
+                    cmd.ExecuteNonQuery();
+                }
+            }
+            catch (SqlException ex) when (ex.Number == 2627 || ex.Number == 2601)
+            {
+                throw new InvalidOperationException("Bu tahlil adı zaten tanımlı.", ex);
             }
         }
 
@@ -156,19 +224,25 @@ namespace LabSistemi.DataAccess
         {
             if (tahlilTurId <= 0) throw new ArgumentException("Geçersiz Tahlil Türü ID.");
             DogrulaTahlilTuru(tahlilAdi, kategori, birim);
-            bool altVar = AltParametreKolonuVarMi();
-            string sql = altVar
-                ? @"UPDATE TahlilTurleri SET TahlilAdi = @ad, Kategori = @kat, Birim = @birim, AltParametre = @alt WHERE TahlilTurID = @id"
-                : @"UPDATE TahlilTurleri SET TahlilAdi = @ad, Kategori = @kat, Birim = @birim WHERE TahlilTurID = @id";
-            using (var cmd = new SqlCommand(sql, BaglantiAc()))
+
+            const string sql = @"UPDATE TahlilTurleri
+                                 SET TahlilAdi = @ad, Kategori = @kat, Birim = @birim, AltParametre = @alt
+                                 WHERE TahlilTurID = @id";
+            try
             {
-                cmd.Parameters.AddWithValue("@id", tahlilTurId);
-                cmd.Parameters.AddWithValue("@ad", tahlilAdi.Trim());
-                cmd.Parameters.AddWithValue("@kat", kategori.Trim());
-                cmd.Parameters.AddWithValue("@birim", birim.Trim());
-                if (altVar)
+                using (var cmd = new SqlCommand(sql, BaglantiAc()))
+                {
+                    cmd.Parameters.AddWithValue("@id", tahlilTurId);
+                    cmd.Parameters.AddWithValue("@ad", tahlilAdi.Trim());
+                    cmd.Parameters.AddWithValue("@kat", kategori.Trim());
+                    cmd.Parameters.AddWithValue("@birim", birim.Trim());
                     cmd.Parameters.AddWithValue("@alt", string.IsNullOrWhiteSpace(altParametre) ? (object)DBNull.Value : altParametre.Trim());
-                cmd.ExecuteNonQuery();
+                    cmd.ExecuteNonQuery();
+                }
+            }
+            catch (SqlException ex) when (ex.Number == 2627 || ex.Number == 2601)
+            {
+                throw new InvalidOperationException("Bu tahlil adı başka bir tanımda zaten kullanılıyor.", ex);
             }
         }
 
@@ -432,6 +506,33 @@ namespace LabSistemi.DataAccess
                                  ORDER BY Tarih DESC";
             using (var da = new SqlDataAdapter(sql, BaglantiAc()))
             {
+                var dt = new DataTable();
+                da.Fill(dt);
+                return dt;
+            }
+        }
+
+        public DataTable TahlilRaporDetayiGetir(int tahlilId)
+        {
+            const string sql = @"SELECT t.TahlilID, t.TahlilTarihi, t.OnayDurumu, ISNULL(t.DoktorNotu, '') AS DoktorNotu,
+                                        h.AdSoyad, h.TCKimlikNo, h.DogumTarihi, h.Cinsiyet,
+                                        tt.Kategori, tt.TahlilAdi, s.Deger, tt.Birim, s.Durum,
+                                        refMatch.AltSinir, refMatch.UstSinir
+                                 FROM Sonuclar s
+                                 INNER JOIN Tahliller t ON s.TahlilID = t.TahlilID
+                                 INNER JOIN Hastalar h ON t.HastaID = h.HastaID
+                                 INNER JOIN TahlilTurleri tt ON s.TahlilTurID = tt.TahlilTurID
+                                 OUTER APPLY (
+                                     SELECT TOP 1 r.AltSinir, r.UstSinir
+                                     FROM ReferansAraliklari r
+                                     WHERE r.TahlilTurID = tt.TahlilTurID AND (r.Cinsiyet = h.Cinsiyet OR r.Cinsiyet = 'Genel')
+                                     ORDER BY CASE WHEN r.Cinsiyet = h.Cinsiyet THEN 0 ELSE 1 END
+                                 ) refMatch
+                                 WHERE t.TahlilID = @tid
+                                 ORDER BY tt.Kategori, tt.TahlilAdi";
+            using (var da = new SqlDataAdapter(sql, BaglantiAc()))
+            {
+                da.SelectCommand.Parameters.AddWithValue("@tid", tahlilId);
                 var dt = new DataTable();
                 da.Fill(dt);
                 return dt;

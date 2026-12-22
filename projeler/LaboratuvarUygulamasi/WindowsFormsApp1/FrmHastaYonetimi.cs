@@ -17,6 +17,14 @@ namespace WindowsFormsApp1
 
         private void FrmHastaYonetimi_Load(object sender, EventArgs e)
         {
+            TemaYardimcisi.FormuTemala(this);
+            TemaYardimcisi.EkranaSigdir(this, 960, 560);
+            TemaYardimcisi.ButonBirincil(btnEkle);
+            TemaYardimcisi.ButonIkincil(btnGuncelle);
+            TemaYardimcisi.ButonKoyu(btnSil);
+            TemaYardimcisi.ButonIkincil(btnTemizle);
+            TemaYardimcisi.ButonIkincil(btnYenile);
+
             cmbCinsiyet.SelectedIndex = 0;
             ListeyiYukle();
         }

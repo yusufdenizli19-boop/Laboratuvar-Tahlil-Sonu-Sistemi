@@ -7,23 +7,62 @@ using System.Linq;
 using System.Windows.Forms;
 using LabSistemi.DataAccess;
 using LabSistemi.Models;
+using WindowsFormsApp1.Services;
 
 namespace WindowsFormsApp1
 {
     public partial class FrmRaporVeKarsilastirma : Form
     {
+        private readonly Hasta _sadeceHasta;
+
         public FrmRaporVeKarsilastirma()
         {
             InitializeComponent();
         }
 
+        public FrmRaporVeKarsilastirma(Hasta sadeceHasta) : this()
+        {
+            _sadeceHasta = sadeceHasta;
+        }
+
         private void FrmRaporVeKarsilastirma_Load(object sender, EventArgs e)
         {
+            TemaYardimcisi.FormuTemala(this);
+            TemaYardimcisi.EkranaSigdir(this, 1060, 650);
+            TemaYardimcisi.ButonBirincil(btnFiltrele);
+            TemaYardimcisi.ButonIkincil(btnFiltreTemizle);
+            TemaYardimcisi.ButonIkincil(btnFarkHesapla);
+            TemaYardimcisi.ButonIkincil(btnPdfRapor);
+            TemaYardimcisi.ButonBirincil(btnOnayla);
+            TemaYardimcisi.ButonIkincil(btnLogGoruntule);
+            TemaYardimcisi.ButonBirincil(btnHastaRaporGetir);
+            TemaYardimcisi.ButonIkincil(btnOzetYenile);
+
             cmbKategori.SelectedIndex = 0;
             FiltreTahlilTurleriniYukle();
             RaporHastalariYukle();
+
+            if (_sadeceHasta != null)
+            {
+                Text = $"Hasta Sonuç Portalı - {_sadeceHasta.AdSoyad}";
+                txtHastaAra.Text = _sadeceHasta.TCKimlikNo;
+                txtHastaAra.ReadOnly = true;
+                btnOnayla.Visible = false;
+                txtDoktorNotu.Visible = false;
+                lblDoktorNotu.Visible = false;
+                btnLogGoruntule.Visible = false;
+                tabRaporlar.TabPages.Remove(tabGunlukVeAnormal);
+
+                cmbRaporHasta.SelectedValue = _sadeceHasta.HastaID;
+                cmbRaporHasta.Enabled = false;
+                btnHastaRaporGetir_Click(this, EventArgs.Empty);
+            }
+            else
+            {
+                GunlukVeAnormalRaporlariYukle();
+            }
+
             SonuclariFiltreleVeYukle();
-            GunlukVeAnormalRaporlariYukle();
         }
 
         private void FiltreTahlilTurleriniYukle()
@@ -189,6 +228,25 @@ namespace WindowsFormsApp1
                 var rA = dgvSonuclar.SelectedRows[0];
                 var rB = dgvSonuclar.SelectedRows[1];
 
+                string adA = Convert.ToString(rA.Cells["TahlilAdi"].Value);
+                string adB = Convert.ToString(rB.Cells["TahlilAdi"].Value);
+                string hastaA = Convert.ToString(rA.Cells["TCKimlikNo"].Value);
+                string hastaB = Convert.ToString(rB.Cells["TCKimlikNo"].Value);
+
+                if (!string.Equals(hastaA, hastaB, StringComparison.OrdinalIgnoreCase))
+                {
+                    MessageBox.Show("Karşılaştırma için aynı hastaya ait iki satır seçmelisiniz.",
+                        "Hasta Uyuşmazlığı", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    return;
+                }
+
+                if (!string.Equals(adA, adB, StringComparison.OrdinalIgnoreCase))
+                {
+                    MessageBox.Show($"Farklı tahlil türleri karşılaştırılamaz: '{adA}' ve '{adB}'.",
+                        "Tahlil Uyuşmazlığı", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    return;
+                }
+
                 DateTime tA = Convert.ToDateTime(rA.Cells["TahlilTarihi"].Value);
                 DateTime tB = Convert.ToDateTime(rB.Cells["TahlilTarihi"].Value);
 
@@ -220,9 +278,33 @@ namespace WindowsFormsApp1
             }
         }
 
+        private void btnPdfRapor_Click(object sender, EventArgs e)
+        {
+            if (dgvSonuclar.SelectedRows.Count == 0 || dgvSonuclar.SelectedRows[0].Cells["TahlilID"].Value == DBNull.Value)
+            {
+                MessageBox.Show("PDF raporu oluşturmak için listeden bir tahlil satırı seçin.",
+                    "Seçim Gerekli", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                return;
+            }
+
+            try
+            {
+                int tahlilId = Convert.ToInt32(dgvSonuclar.SelectedRows[0].Cells["TahlilID"].Value);
+                using (var db = new VeriTabani())
+                {
+                    DataTable detay = db.TahlilRaporDetayiGetir(tahlilId);
+                    RaporYazdirici.PdfOlarakKaydet(detay, this);
+                }
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("PDF raporu oluşturulamadı:\n" + ex.Message, "Hata", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+        }
+
         private void btnOnayla_Click(object sender, EventArgs e)
         {
-            if (dgvSonuclar.SelectedRows.Count == 0)
+            if (dgvSonuclar.SelectedRows.Count == 0 || dgvSonuclar.SelectedRows[0].Cells["TahlilID"].Value == DBNull.Value)
             {
                 MessageBox.Show("Lütfen onaylanacak tahlile ait bir satır seçin.", "Uyarı", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return;
@@ -230,7 +312,15 @@ namespace WindowsFormsApp1
 
             try
             {
-                int tahlilId = Convert.ToInt32(dgvSonuclar.SelectedRows[0].Cells["TahlilID"].Value);
+                var row = dgvSonuclar.SelectedRows[0];
+                int tahlilId = Convert.ToInt32(row.Cells["TahlilID"].Value);
+                bool zatenOnayli = row.Cells["OnayDurumu"].Value != DBNull.Value && Convert.ToBoolean(row.Cells["OnayDurumu"].Value);
+                if (zatenOnayli && MessageBox.Show($"Tahlil ID {tahlilId} zaten onaylanmış. Doktor notunu güncelleyip tekrar onaylamak istiyor musunuz?",
+                    "Yeniden Onay", MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes)
+                {
+                    return;
+                }
+
                 using (var db = new VeriTabani())
                 {
                     db.TahlilOnayla(tahlilId, txtDoktorNotu.Text.Trim());

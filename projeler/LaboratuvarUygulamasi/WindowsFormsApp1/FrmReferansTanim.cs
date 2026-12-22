@@ -10,6 +10,7 @@ namespace WindowsFormsApp1
     {
         private int? _seciliReferansId;
         private int? _seciliTurId;
+        private bool _yukleniyor = false;
 
         public FrmReferansTanim()
         {
@@ -18,9 +19,22 @@ namespace WindowsFormsApp1
 
         private void FrmReferansTanim_Load(object sender, EventArgs e)
         {
+            TemaYardimcisi.FormuTemala(this);
+            TemaYardimcisi.EkranaSigdir(this, 960, 580);
+            TemaYardimcisi.ButonBirincil(btnRefEkle);
+            TemaYardimcisi.ButonIkincil(btnRefGuncelle);
+            TemaYardimcisi.ButonKoyu(btnRefSil);
+            TemaYardimcisi.ButonIkincil(btnRefTemizle);
+            TemaYardimcisi.ButonBirincil(btnTurEkle);
+            TemaYardimcisi.ButonIkincil(btnTurGuncelle);
+            TemaYardimcisi.ButonKoyu(btnTurSil);
+            TemaYardimcisi.ButonIkincil(btnTurTemizle);
+
+            _yukleniyor = true;
             cmbRefCinsiyet.SelectedIndex = 0;
             cmbTurKategori.SelectedIndex = 0;
             cmbTurFiltreKat.SelectedIndex = 0;
+            _yukleniyor = false;
 
             TahlilTurleriComboYukle();
             ReferanslariYukle();
@@ -189,8 +203,10 @@ namespace WindowsFormsApp1
             if (e.RowIndex < 0) return;
 
             var row = dgvReferanslar.Rows[e.RowIndex];
+            if (row.Cells["ReferansID"].Value == DBNull.Value) return;
             _seciliReferansId = Convert.ToInt32(row.Cells["ReferansID"].Value);
-            cmbTahlilTuru.SelectedValue = Convert.ToInt32(row.Cells["TahlilTurID"].Value);
+            if (cmbTahlilTuru.DataSource != null && row.Cells["TahlilTurID"].Value != DBNull.Value)
+                cmbTahlilTuru.SelectedValue = Convert.ToInt32(row.Cells["TahlilTurID"].Value);
             string cins = Convert.ToString(row.Cells["Cinsiyet"].Value);
             int idx = cmbRefCinsiyet.Items.IndexOf(cins);
             cmbRefCinsiyet.SelectedIndex = idx >= 0 ? idx : 0;
@@ -341,6 +357,7 @@ namespace WindowsFormsApp1
 
         private void cmbTurFiltreKat_SelectedIndexChanged(object sender, EventArgs e)
         {
+            if (_yukleniyor) return;
             TahlilTurleriniYukle();
         }
     }
