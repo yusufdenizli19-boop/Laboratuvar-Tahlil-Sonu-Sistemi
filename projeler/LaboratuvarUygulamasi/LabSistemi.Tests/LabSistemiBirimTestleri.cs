@@ -273,5 +273,55 @@ namespace LabSistemi.Tests
         {
             RaporYazdirici.PdfOlarakKaydet(new DataTable());
         }
+
+        [TestMethod]
+        public void Test22_YerelAiYorumlayici_DoktorModu_TaslakNotVeDetayUretir()
+        {
+            DataTable dt = OrnekAiDetayTablosuOlustur();
+            IYapayZekaYorumlayici ai = new YerelAkilliYorumlayici();
+            AiYorumSonucu sonuc = ai.YorumlaAsync(YorumRolModu.Doktor, dt, null).GetAwaiter().GetResult();
+
+            Assert.IsFalse(string.IsNullOrWhiteSpace(sonuc.OzetBaslik));
+            Assert.IsTrue(sonuc.DetayliYorum.Contains("KRİTİK BULGULAR"));
+            Assert.IsFalse(string.IsNullOrWhiteSpace(sonuc.TaslakDoktorNotu));
+            Assert.IsTrue(sonuc.TaslakDoktorNotu.Length <= 240);
+        }
+
+        [TestMethod]
+        public void Test23_YerelAiYorumlayici_HastaModu_SadeOzetVeUyariUretir()
+        {
+            DataTable dt = OrnekAiDetayTablosuOlustur();
+            IYapayZekaYorumlayici ai = new YerelAkilliYorumlayici();
+            AiYorumSonucu sonuc = ai.YorumlaAsync(YorumRolModu.Hasta, dt, null).GetAwaiter().GetResult();
+
+            Assert.IsTrue(sonuc.DetayliYorum.Contains("doktorunuza danışınız"));
+            Assert.AreEqual(string.Empty, sonuc.TaslakDoktorNotu);
+        }
+
+        private static DataTable OrnekAiDetayTablosuOlustur()
+        {
+            var dt = new DataTable();
+            dt.Columns.Add("TahlilID", typeof(int));
+            dt.Columns.Add("TahlilTarihi", typeof(DateTime));
+            dt.Columns.Add("OnayDurumu", typeof(bool));
+            dt.Columns.Add("DoktorNotu", typeof(string));
+            dt.Columns.Add("AdSoyad", typeof(string));
+            dt.Columns.Add("TCKimlikNo", typeof(string));
+            dt.Columns.Add("DogumTarihi", typeof(DateTime));
+            dt.Columns.Add("Cinsiyet", typeof(string));
+            dt.Columns.Add("Kategori", typeof(string));
+            dt.Columns.Add("TahlilAdi", typeof(string));
+            dt.Columns.Add("Deger", typeof(double));
+            dt.Columns.Add("Birim", typeof(string));
+            dt.Columns.Add("Durum", typeof(string));
+            dt.Columns.Add("AltSinir", typeof(double));
+            dt.Columns.Add("UstSinir", typeof(double));
+
+            dt.Rows.Add(5, new DateTime(2026, 12, 12), true, "", "Mehmet Kaya", "10000000382",
+                new DateTime(1978, 1, 30), "Erkek", "Kan", "Açlık Glukoz", 165.0, "mg/dL", "Yüksek (Kritik)", 70.0, 100.0);
+            dt.Rows.Add(5, new DateTime(2026, 12, 12), true, "", "Mehmet Kaya", "10000000382",
+                new DateTime(1978, 1, 30), "Erkek", "Hormon", "TSH", 2.1, "mIU/L", "Normal", 0.4, 4.0);
+            return dt;
+        }
     }
 }

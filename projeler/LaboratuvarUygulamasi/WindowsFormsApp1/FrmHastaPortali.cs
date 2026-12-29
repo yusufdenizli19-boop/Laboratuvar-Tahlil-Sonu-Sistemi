@@ -32,6 +32,7 @@ namespace WindowsFormsApp1
             TemaYardimcisi.EkranaSigdir(this, 1020, 640);
             TemaYardimcisi.ButonBirincil(btnKarsilastir);
             TemaYardimcisi.ButonIkincil(btnPdfRapor);
+            TemaYardimcisi.ButonKoyu(btnAiOzet);
             TemaYardimcisi.ButonIkincil(btnYenile);
             TemaYardimcisi.ButonIkincil(btnCikisYap);
 
@@ -258,6 +259,44 @@ namespace WindowsFormsApp1
             catch (Exception ex)
             {
                 MessageBox.Show("PDF raporu oluşturulamadı:\n" + ex.Message, "Hata", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+        }
+
+        private void btnAiOzet_Click(object sender, EventArgs e)
+        {
+            if (_tumSonuclar == null || _tumSonuclar.Rows.Count == 0)
+            {
+                MessageBox.Show("Özetlenecek tahlil sonucunuz henüz bulunmuyor.",
+                    "Bilgi", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                return;
+            }
+
+            try
+            {
+                int tahlilId;
+                if (dgvSonuclarim.SelectedRows.Count > 0 && dgvSonuclarim.SelectedRows[0].Cells["TahlilID"].Value != DBNull.Value)
+                {
+                    tahlilId = Convert.ToInt32(dgvSonuclarim.SelectedRows[0].Cells["TahlilID"].Value);
+                }
+                else
+                {
+                    tahlilId = Convert.ToInt32(_tumSonuclar.Rows[0]["TahlilID"]);
+                }
+
+                DataTable detay;
+                using (var db = new VeriTabani())
+                {
+                    detay = db.TahlilRaporDetayiGetir(tahlilId);
+                }
+
+                using (var frm = new FrmAiYorum(YorumRolModu.Hasta, detay, _tumSonuclar))
+                {
+                    frm.ShowDialog(this);
+                }
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("AI sonuç özeti oluşturulamadı:\n" + ex.Message, "Hata", MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
         }
 

@@ -33,6 +33,7 @@ namespace WindowsFormsApp1
             TemaYardimcisi.ButonIkincil(btnFiltreTemizle);
             TemaYardimcisi.ButonIkincil(btnFarkHesapla);
             TemaYardimcisi.ButonIkincil(btnPdfRapor);
+            TemaYardimcisi.ButonKoyu(btnAiYorum);
             TemaYardimcisi.ButonBirincil(btnOnayla);
             TemaYardimcisi.ButonIkincil(btnLogGoruntule);
             TemaYardimcisi.ButonBirincil(btnHastaRaporGetir);
@@ -48,6 +49,7 @@ namespace WindowsFormsApp1
                 txtHastaAra.Text = _sadeceHasta.TCKimlikNo;
                 txtHastaAra.ReadOnly = true;
                 btnOnayla.Visible = false;
+                btnAiYorum.Visible = false;
                 txtDoktorNotu.Visible = false;
                 lblDoktorNotu.Visible = false;
                 btnLogGoruntule.Visible = false;
@@ -299,6 +301,43 @@ namespace WindowsFormsApp1
             catch (Exception ex)
             {
                 MessageBox.Show("PDF raporu oluşturulamadı:\n" + ex.Message, "Hata", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+        }
+
+        private void btnAiYorum_Click(object sender, EventArgs e)
+        {
+            if (dgvSonuclar.SelectedRows.Count == 0 || dgvSonuclar.SelectedRows[0].Cells["TahlilID"].Value == DBNull.Value)
+            {
+                MessageBox.Show("AI yorumu almak için listeden bir tahlil satırı seçin.",
+                    "Seçim Gerekli", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                return;
+            }
+
+            try
+            {
+                var row = dgvSonuclar.SelectedRows[0];
+                int tahlilId = Convert.ToInt32(row.Cells["TahlilID"].Value);
+                int hastaId = Convert.ToInt32(row.Cells["HastaID"].Value);
+
+                DataTable detay;
+                DataTable gecmis;
+                using (var db = new VeriTabani())
+                {
+                    detay = db.TahlilRaporDetayiGetir(tahlilId);
+                    gecmis = db.SonuclariFiltrele("", "Tümü", null, null, false, hastaId);
+                }
+
+                using (var frm = new FrmAiYorum(YorumRolModu.Doktor, detay, gecmis))
+                {
+                    if (frm.ShowDialog(this) == DialogResult.OK && !string.IsNullOrWhiteSpace(frm.OnaylananDoktorNotu))
+                    {
+                        txtDoktorNotu.Text = frm.OnaylananDoktorNotu;
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("AI değerlendirme ekranı açılamadı:\n" + ex.Message, "Hata", MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
         }
 

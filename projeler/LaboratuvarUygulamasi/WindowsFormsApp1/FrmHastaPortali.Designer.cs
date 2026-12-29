@@ -30,6 +30,7 @@ namespace WindowsFormsApp1
         private System.Windows.Forms.Button btnYenile;
         private System.Windows.Forms.Button btnKarsilastir;
         private System.Windows.Forms.Button btnPdfRapor;
+        private System.Windows.Forms.Button btnAiOzet;
         private System.Windows.Forms.TabControl tabHasta;
         private System.Windows.Forms.TabPage tabSonuclarim;
         private System.Windows.Forms.DataGridView dgvSonuclarim;
@@ -76,6 +77,7 @@ namespace WindowsFormsApp1
             this.btnYenile = new System.Windows.Forms.Button();
             this.btnKarsilastir = new System.Windows.Forms.Button();
             this.btnPdfRapor = new System.Windows.Forms.Button();
+            this.btnAiOzet = new System.Windows.Forms.Button();
             this.tabHasta = new System.Windows.Forms.TabControl();
             this.tabSonuclarim = new System.Windows.Forms.TabPage();
             this.dgvSonuclarim = new System.Windows.Forms.DataGridView();
@@ -339,6 +341,7 @@ namespace WindowsFormsApp1
             this.flpFiltre.Controls.Add(this.btnYenile);
             this.flpFiltre.Controls.Add(this.btnKarsilastir);
             this.flpFiltre.Controls.Add(this.btnPdfRapor);
+            this.flpFiltre.Controls.Add(this.btnAiOzet);
             this.flpFiltre.Dock = System.Windows.Forms.DockStyle.Fill;
             this.flpFiltre.Location = new System.Drawing.Point(18, 102);
             this.flpFiltre.Margin = new System.Windows.Forms.Padding(0, 0, 0, 10);
@@ -445,6 +448,22 @@ namespace WindowsFormsApp1
             this.btnPdfRapor.Text = "PDF Rapor Al";
             this.btnPdfRapor.UseVisualStyleBackColor = false;
             this.btnPdfRapor.Click += new System.EventHandler(this.btnPdfRapor_Click);
+            // 
+            // btnAiOzet
+            // 
+            this.btnAiOzet.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(127)))), ((int)(((byte)(29)))), ((int)(((byte)(29)))));
+            this.btnAiOzet.Cursor = System.Windows.Forms.Cursors.Hand;
+            this.btnAiOzet.FlatAppearance.BorderSize = 0;
+            this.btnAiOzet.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
+            this.btnAiOzet.Font = new System.Drawing.Font("Segoe UI", 9F, System.Drawing.FontStyle.Bold);
+            this.btnAiOzet.ForeColor = System.Drawing.Color.White;
+            this.btnAiOzet.Location = new System.Drawing.Point(1056, 9);
+            this.btnAiOzet.Name = "btnAiOzet";
+            this.btnAiOzet.Size = new System.Drawing.Size(135, 28);
+            this.btnAiOzet.TabIndex = 8;
+            this.btnAiOzet.Text = "AI Sonuç Özeti";
+            this.btnAiOzet.UseVisualStyleBackColor = false;
+            this.btnAiOzet.Click += new System.EventHandler(this.btnAiOzet_Click);
             // 
             // tabHasta
             // 
