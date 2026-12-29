@@ -1,6 +1,9 @@
 using System;
+using System.Data;
 using System.Drawing;
+using System.Linq;
 using System.Windows.Forms;
+using LabSistemi.Models;
 
 namespace WindowsFormsApp1
 {
@@ -17,7 +20,6 @@ namespace WindowsFormsApp1
         public static readonly Color Beyaz = Color.White;
         public static readonly Color ZeminAcik = Color.FromArgb(252, 248, 248);
         public static readonly Color YaziKoyu = Color.FromArgb(30, 41, 59);
-        public static readonly Color YaziGri = Color.FromArgb(100, 116, 139);
 
         public static void FormuTemala(Form frm)
         {
@@ -168,6 +170,73 @@ namespace WindowsFormsApp1
             btn.FlatStyle = FlatStyle.Flat;
             btn.FlatAppearance.BorderSize = 0;
             btn.Cursor = Cursors.Hand;
+        }
+
+        public static void DurumSatiriRenklendir(DataGridView dgv, DataGridViewCellFormattingEventArgs e)
+        {
+            if (e.RowIndex < 0 || e.ColumnIndex < 0) return;
+            if (dgv.Columns[e.ColumnIndex].Name == "Durum" && e.Value != null)
+            {
+                string durum = e.Value.ToString();
+                if (durum.Contains("Yüksek"))
+                {
+                    dgv.Rows[e.RowIndex].DefaultCellStyle.BackColor = Color.MistyRose;
+                    dgv.Rows[e.RowIndex].DefaultCellStyle.ForeColor = Color.DarkRed;
+                }
+                else if (durum.Contains("Düşük"))
+                {
+                    dgv.Rows[e.RowIndex].DefaultCellStyle.BackColor = Color.LightYellow;
+                    dgv.Rows[e.RowIndex].DefaultCellStyle.ForeColor = Color.DarkGoldenrod;
+                }
+                else if (durum == "Normal")
+                {
+                    dgv.Rows[e.RowIndex].DefaultCellStyle.BackColor = Color.Honeydew;
+                    dgv.Rows[e.RowIndex].DefaultCellStyle.ForeColor = Color.DarkGreen;
+                }
+            }
+        }
+
+        public static DataTable DegisimTablosuOlustur(DataTable gecmis)
+        {
+            var degisim = new DataTable();
+            degisim.Columns.Add("TahlilAdi", typeof(string));
+            degisim.Columns.Add("OncekiTarih", typeof(string));
+            degisim.Columns.Add("OncekiDeger", typeof(string));
+            degisim.Columns.Add("SonTarih", typeof(string));
+            degisim.Columns.Add("SonDeger", typeof(string));
+            degisim.Columns.Add("DegisimFarki", typeof(string));
+            degisim.Columns.Add("SonDurum", typeof(string));
+
+            if (gecmis == null || gecmis.Rows.Count == 0)
+                return degisim;
+
+            var gruplar = gecmis.AsEnumerable().GroupBy(r => Convert.ToString(r["TahlilAdi"]));
+            foreach (var g in gruplar)
+            {
+                var sirali = g.OrderByDescending(r => Convert.ToDateTime(r["TahlilTarihi"])).ToList();
+                if (sirali.Count < 2) continue;
+
+                var son = sirali[0];
+                var onceki = sirali[1];
+                string birim = Convert.ToString(son["Birim"]);
+
+                var oSon = new Olcum(Convert.ToDouble(son["Deger"]), birim);
+                var oOnceki = new Olcum(Convert.ToDouble(onceki["Deger"]), birim);
+                Olcum fark = oSon - oOnceki;
+                string isaret = fark.Deger > 0 ? "+" : string.Empty;
+
+                degisim.Rows.Add(
+                    g.Key,
+                    Convert.ToDateTime(onceki["TahlilTarihi"]).ToString("dd.MM.yyyy HH:mm"),
+                    oOnceki.ToString(),
+                    Convert.ToDateTime(son["TahlilTarihi"]).ToString("dd.MM.yyyy HH:mm"),
+                    oSon.ToString(),
+                    $"{isaret}{fark}",
+                    Convert.ToString(son["Durum"])
+                );
+            }
+
+            return degisim;
         }
     }
 }

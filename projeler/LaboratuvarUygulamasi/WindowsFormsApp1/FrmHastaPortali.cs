@@ -1,6 +1,5 @@
 using System;
 using System.Data;
-using System.Drawing;
 using System.Linq;
 using System.Windows.Forms;
 using LabSistemi.DataAccess;
@@ -15,7 +14,6 @@ namespace WindowsFormsApp1
         private DataTable _tumSonuclar;
         private bool _yukleniyor = false;
 
-        public bool CikisYapildi { get; private set; }
         public event EventHandler CikisIstendi;
 
         public FrmHastaPortali(Hasta hasta)
@@ -55,7 +53,7 @@ namespace WindowsFormsApp1
 
                 KpiGuncelle();
                 FiltreUygula();
-                DegisimTablosuOlustur();
+                dgvDegisimim.DataSource = TemaYardimcisi.DegisimTablosuOlustur(_tumSonuclar);
             }
             catch (Exception ex)
             {
@@ -114,71 +112,9 @@ namespace WindowsFormsApp1
             }
         }
 
-        private void DegisimTablosuOlustur()
-        {
-            DataTable degisim = new DataTable();
-            degisim.Columns.Add("TahlilAdi", typeof(string));
-            degisim.Columns.Add("OncekiTarih", typeof(string));
-            degisim.Columns.Add("OncekiDeger", typeof(string));
-            degisim.Columns.Add("SonTarih", typeof(string));
-            degisim.Columns.Add("SonDeger", typeof(string));
-            degisim.Columns.Add("DegisimFarki", typeof(string));
-            degisim.Columns.Add("SonDurum", typeof(string));
-
-            if (_tumSonuclar != null)
-            {
-                var gruplar = _tumSonuclar.AsEnumerable().GroupBy(r => Convert.ToString(r["TahlilAdi"]));
-                foreach (var g in gruplar)
-                {
-                    var sirali = g.OrderByDescending(r => Convert.ToDateTime(r["TahlilTarihi"])).ToList();
-                    if (sirali.Count < 2) continue;
-
-                    var son = sirali[0];
-                    var onceki = sirali[1];
-                    string birim = Convert.ToString(son["Birim"]);
-
-                    var oSon = new Olcum(Convert.ToDouble(son["Deger"]), birim);
-                    var oOnceki = new Olcum(Convert.ToDouble(onceki["Deger"]), birim);
-                    Olcum fark = oSon - oOnceki;
-                    string isaret = fark.Deger > 0 ? "+" : "";
-
-                    degisim.Rows.Add(
-                        g.Key,
-                        Convert.ToDateTime(onceki["TahlilTarihi"]).ToString("dd.MM.yyyy HH:mm"),
-                        oOnceki.ToString(),
-                        Convert.ToDateTime(son["TahlilTarihi"]).ToString("dd.MM.yyyy HH:mm"),
-                        oSon.ToString(),
-                        $"{isaret}{fark}",
-                        Convert.ToString(son["Durum"])
-                    );
-                }
-            }
-
-            dgvDegisimim.DataSource = degisim;
-        }
-
         private void dgvSonuclarim_CellFormatting(object sender, DataGridViewCellFormattingEventArgs e)
         {
-            if (e.RowIndex < 0 || e.ColumnIndex < 0) return;
-            if (dgvSonuclarim.Columns[e.ColumnIndex].Name == "Durum" && e.Value != null)
-            {
-                string durum = e.Value.ToString();
-                if (durum.Contains("Yüksek"))
-                {
-                    dgvSonuclarim.Rows[e.RowIndex].DefaultCellStyle.BackColor = Color.MistyRose;
-                    dgvSonuclarim.Rows[e.RowIndex].DefaultCellStyle.ForeColor = Color.DarkRed;
-                }
-                else if (durum.Contains("Düşük"))
-                {
-                    dgvSonuclarim.Rows[e.RowIndex].DefaultCellStyle.BackColor = Color.LightYellow;
-                    dgvSonuclarim.Rows[e.RowIndex].DefaultCellStyle.ForeColor = Color.DarkGoldenrod;
-                }
-                else if (durum == "Normal")
-                {
-                    dgvSonuclarim.Rows[e.RowIndex].DefaultCellStyle.BackColor = Color.Honeydew;
-                    dgvSonuclarim.Rows[e.RowIndex].DefaultCellStyle.ForeColor = Color.DarkGreen;
-                }
-            }
+            TemaYardimcisi.DurumSatiriRenklendir(dgvSonuclarim, e);
         }
 
         private void FiltreDegisti(object sender, EventArgs e)
@@ -302,7 +238,6 @@ namespace WindowsFormsApp1
 
         private void btnCikisYap_Click(object sender, EventArgs e)
         {
-            CikisYapildi = true;
             if (!TopLevel)
             {
                 CikisIstendi?.Invoke(this, EventArgs.Empty);

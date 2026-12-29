@@ -96,7 +96,7 @@ namespace WindowsFormsApp1
             AktifButonVurgula(btnMenuPanel);
             Text = $"{_aktifRol} Kontrol Paneli - Laboratuvar Tahlil Sonuç Sistemi";
 
-            var frmPanel = new FrmAnaMenu(_aktifRol, _aktifKullanici, null);
+            var frmPanel = new FrmAnaMenu(_aktifRol, _aktifKullanici);
             frmPanel.SidebarGizle();
             frmPanel.ModulSecildi += (s, modul) =>
             {

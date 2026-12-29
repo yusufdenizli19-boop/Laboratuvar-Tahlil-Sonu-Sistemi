@@ -58,7 +58,6 @@ namespace WindowsFormsApp1.Services
             bool[,] baseMatrix = SabitDesenleriYerlestir(version, size, isFunction);
             VeriyiYerlestir(baseMatrix, isFunction, size, codewords);
 
-            int bestMask = 0;
             int bestPenalty = int.MaxValue;
             bool[,] bestMatrix = null;
 
@@ -71,7 +70,6 @@ namespace WindowsFormsApp1.Services
                 if (penalty < bestPenalty)
                 {
                     bestPenalty = penalty;
-                    bestMask = mask;
                     bestMatrix = candidate;
                 }
             }

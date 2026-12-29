@@ -24,14 +24,16 @@ namespace WindowsFormsApp1
         public FrmGiris()
         {
             InitializeComponent();
-            Disposed += (s, ev) =>
+            Disposed += (s, ev) => QrSunucusunuKapat();
+        }
+
+        private void QrSunucusunuKapat()
+        {
+            if (_qrSunucusu != null)
             {
-                if (_qrSunucusu != null)
-                {
-                    _qrSunucusu.Dispose();
-                    _qrSunucusu = null;
-                }
-            };
+                _qrSunucusu.Dispose();
+                _qrSunucusu = null;
+            }
         }
 
         private void FrmGiris_Load(object sender, EventArgs e)
@@ -147,11 +149,7 @@ namespace WindowsFormsApp1
             KullaniciAdi = ad;
             GirisYapanHasta = hasta;
 
-            if (_qrSunucusu != null)
-            {
-                _qrSunucusu.Dispose();
-                _qrSunucusu = null;
-            }
+            QrSunucusunuKapat();
 
             if (TopLevel)
             {
@@ -261,11 +259,7 @@ namespace WindowsFormsApp1
 
         private void FrmGiris_FormClosing(object sender, FormClosingEventArgs e)
         {
-            if (_qrSunucusu != null)
-            {
-                _qrSunucusu.Dispose();
-                _qrSunucusu = null;
-            }
+            QrSunucusunuKapat();
         }
     }
 }

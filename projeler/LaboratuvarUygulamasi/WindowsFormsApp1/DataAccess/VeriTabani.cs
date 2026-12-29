@@ -384,17 +384,13 @@ namespace LabSistemi.DataAccess
             }
         }
 
-        public int TahlilVeSonuclariKaydet(int hastaId, List<Tahlil> tahlilListesi)
-        {
-            return TahlilVeSonuclariKaydet(hastaId, tahlilListesi, DateTime.Now);
-        }
-
-        public int TahlilVeSonuclariKaydet(int hastaId, List<Tahlil> tahlilListesi, DateTime tahlilTarihi)
+        public int TahlilVeSonuclariKaydet(int hastaId, List<Tahlil> tahlilListesi, DateTime? tahlilTarihi = null)
         {
             if (hastaId <= 0) throw new ArgumentException("Geçerli bir hasta seçilmelidir.");
             if (tahlilListesi == null || tahlilListesi.Count == 0)
                 throw new ArgumentException("Kaydedilecek en az bir tahlil sonucu bulunmalıdır.");
 
+            DateTime kayitTarihi = tahlilTarihi ?? DateTime.Now;
             using (var trans = BaglantiAc().BeginTransaction())
             {
                 try
@@ -405,7 +401,7 @@ namespace LabSistemi.DataAccess
                     using (var cmdT = new SqlCommand(sqlTahlil, _conn, trans))
                     {
                         cmdT.Parameters.AddWithValue("@hid", hastaId);
-                        cmdT.Parameters.AddWithValue("@tarih", tahlilTarihi);
+                        cmdT.Parameters.AddWithValue("@tarih", kayitTarihi);
                         yeniTahlilId = (int)cmdT.ExecuteScalar();
                     }
 
@@ -455,11 +451,6 @@ namespace LabSistemi.DataAccess
         }
 
         // ===================== 5. HAFTA: FİLTRELEME VE RAPORLAR =====================
-        public DataTable SonuclariFiltrele(string hastaAdi, string kategori, DateTime? tarih, bool sadeceAnormal)
-        {
-            return SonuclariFiltrele(hastaAdi, kategori, null, tarih, sadeceAnormal, null);
-        }
-
         public DataTable SonuclariFiltrele(string hastaArama, string kategori, int? tahlilTurId, DateTime? tarih, bool sadeceAnormal, int? hastaId = null)
         {
             const string sql = @"SELECT s.SonucID, t.TahlilID, h.HastaID, h.AdSoyad, h.TCKimlikNo, t.TahlilTarihi,
@@ -533,16 +524,6 @@ namespace LabSistemi.DataAccess
             using (var da = new SqlDataAdapter(sql, BaglantiAc()))
             {
                 da.SelectCommand.Parameters.AddWithValue("@tid", tahlilId);
-                var dt = new DataTable();
-                da.Fill(dt);
-                return dt;
-            }
-        }
-
-        public DataTable TabloGetir(string sql)
-        {
-            using (var da = new SqlDataAdapter(sql, BaglantiAc()))
-            {
                 var dt = new DataTable();
                 da.Fill(dt);
                 return dt;

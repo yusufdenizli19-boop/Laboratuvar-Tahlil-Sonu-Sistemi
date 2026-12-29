@@ -147,15 +147,14 @@
     <Compile Include="FrmAnaMenu.cs">
       <SubType>Form</SubType>
     </Compile>
+    <Compile Include="FrmAnaMenu.Designer.cs">
+      <DependentUpon>FrmAnaMenu.cs</DependentUpon>
+    </Compile>
     <Compile Include="FrmAiYorum.cs">
       <SubType>Form</SubType>
     </Compile>
     <Compile Include="FrmAiYorum.Designer.cs">
       <DependentUpon>FrmAiYorum.cs</DependentUpon>
-    </Compile>
-    <Compile Include=".Designer.cs">
-      <DependentUpon>FrmAnaMenu.cs</DependentUpon>
-      <SubType>Form</SubType>
     </Compile>
     <Compile Include="FrmGiris.cs">
       <SubType>Form</SubType>
@@ -211,15 +210,6 @@
     <Compile Include="Services\YapayZekaYorumServisi.cs" />
     <Compile Include="TemaYardimcisi.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />
-    <EmbeddedResource Include="FrmAnaMenu.resx">
-      <DependentUpon>FrmAnaMenu.cs</DependentUpon>
-    </EmbeddedResource>
-    <EmbeddedResource Include="FrmRaporVeKarsilastirma.resx">
-      <DependentUpon>FrmRaporVeKarsilastirma.cs</DependentUpon>
-    </EmbeddedResource>
-    <EmbeddedResource Include="FrmSonucGiris.resx">
-      <DependentUpon>FrmSonucGiris.cs</DependentUpon>
-    </EmbeddedResource>
     <EmbeddedResource Include="Properties\Resources.resx">
       <Generator>ResXFileCodeGenerator</Generator>
       <LastGenOutput>Resources.Designer.cs</LastGenOutput>

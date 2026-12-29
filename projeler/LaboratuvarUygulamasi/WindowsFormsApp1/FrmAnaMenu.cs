@@ -4,7 +4,6 @@ using System.Drawing;
 using System.Linq;
 using System.Windows.Forms;
 using LabSistemi.DataAccess;
-using LabSistemi.Models;
 
 namespace WindowsFormsApp1
 {
@@ -22,11 +21,11 @@ namespace WindowsFormsApp1
             pnlSidebar.Visible = false;
         }
 
-        public FrmAnaMenu() : this("Doktor", "Dr. Yetkili", null)
+        public FrmAnaMenu() : this("Doktor", "Dr. Yetkili")
         {
         }
 
-        public FrmAnaMenu(string rol, string kullaniciAdi, Hasta girisYapanHasta)
+        public FrmAnaMenu(string rol, string kullaniciAdi)
         {
             _rol = string.IsNullOrWhiteSpace(rol) ? "Doktor" : rol;
             _kullaniciAdi = string.IsNullOrWhiteSpace(kullaniciAdi) ? "Yetkili" : kullaniciAdi;

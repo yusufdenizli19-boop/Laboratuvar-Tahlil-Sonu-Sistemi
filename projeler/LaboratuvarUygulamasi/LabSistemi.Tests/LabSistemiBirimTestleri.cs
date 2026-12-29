@@ -281,6 +281,7 @@ namespace LabSistemi.Tests
             IYapayZekaYorumlayici ai = new YerelAkilliYorumlayici();
             AiYorumSonucu sonuc = ai.YorumlaAsync(YorumRolModu.Doktor, dt, null).GetAwaiter().GetResult();
 
+            Assert.IsFalse(sonuc.GeminiKullanildi);
             Assert.IsFalse(string.IsNullOrWhiteSpace(sonuc.OzetBaslik));
             Assert.IsTrue(sonuc.DetayliYorum.Contains("KRİTİK BULGULAR"));
             Assert.IsFalse(string.IsNullOrWhiteSpace(sonuc.TaslakDoktorNotu));

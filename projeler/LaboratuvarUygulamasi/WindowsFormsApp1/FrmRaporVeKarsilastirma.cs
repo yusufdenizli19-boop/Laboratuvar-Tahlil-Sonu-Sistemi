@@ -1,7 +1,5 @@
 ﻿using System;
-using System.Collections.Generic;
 using System.Data;
-using System.Drawing;
 using System.IO;
 using System.Linq;
 using System.Windows.Forms;
@@ -13,16 +11,9 @@ namespace WindowsFormsApp1
 {
     public partial class FrmRaporVeKarsilastirma : Form
     {
-        private readonly Hasta _sadeceHasta;
-
         public FrmRaporVeKarsilastirma()
         {
             InitializeComponent();
-        }
-
-        public FrmRaporVeKarsilastirma(Hasta sadeceHasta) : this()
-        {
-            _sadeceHasta = sadeceHasta;
         }
 
         private void FrmRaporVeKarsilastirma_Load(object sender, EventArgs e)
@@ -42,28 +33,7 @@ namespace WindowsFormsApp1
             cmbKategori.SelectedIndex = 0;
             FiltreTahlilTurleriniYukle();
             RaporHastalariYukle();
-
-            if (_sadeceHasta != null)
-            {
-                Text = $"Hasta Sonuç Portalı - {_sadeceHasta.AdSoyad}";
-                txtHastaAra.Text = _sadeceHasta.TCKimlikNo;
-                txtHastaAra.ReadOnly = true;
-                btnOnayla.Visible = false;
-                btnAiYorum.Visible = false;
-                txtDoktorNotu.Visible = false;
-                lblDoktorNotu.Visible = false;
-                btnLogGoruntule.Visible = false;
-                tabRaporlar.TabPages.Remove(tabGunlukVeAnormal);
-
-                cmbRaporHasta.SelectedValue = _sadeceHasta.HastaID;
-                cmbRaporHasta.Enabled = false;
-                btnHastaRaporGetir_Click(this, EventArgs.Empty);
-            }
-            else
-            {
-                GunlukVeAnormalRaporlariYukle();
-            }
-
+            GunlukVeAnormalRaporlariYukle();
             SonuclariFiltreleVeYukle();
         }
 
@@ -157,43 +127,19 @@ namespace WindowsFormsApp1
             }
         }
 
-        private static void SatirRenklendir(DataGridView dgv, DataGridViewCellFormattingEventArgs e)
-        {
-            if (e.RowIndex < 0 || e.ColumnIndex < 0) return;
-            if (dgv.Columns[e.ColumnIndex].Name == "Durum" && e.Value != null)
-            {
-                string durum = e.Value.ToString();
-                if (durum.Contains("Yüksek"))
-                {
-                    dgv.Rows[e.RowIndex].DefaultCellStyle.BackColor = Color.MistyRose;
-                    dgv.Rows[e.RowIndex].DefaultCellStyle.ForeColor = Color.DarkRed;
-                }
-                else if (durum.Contains("Düşük"))
-                {
-                    dgv.Rows[e.RowIndex].DefaultCellStyle.BackColor = Color.LightYellow;
-                    dgv.Rows[e.RowIndex].DefaultCellStyle.ForeColor = Color.DarkGoldenrod;
-                }
-                else if (durum == "Normal")
-                {
-                    dgv.Rows[e.RowIndex].DefaultCellStyle.BackColor = Color.Honeydew;
-                    dgv.Rows[e.RowIndex].DefaultCellStyle.ForeColor = Color.DarkGreen;
-                }
-            }
-        }
-
         private void dgvSonuclar_CellFormatting(object sender, DataGridViewCellFormattingEventArgs e)
         {
-            SatirRenklendir(dgvSonuclar, e);
+            TemaYardimcisi.DurumSatiriRenklendir(dgvSonuclar, e);
         }
 
         private void dgvHastaGecmisi_CellFormatting(object sender, DataGridViewCellFormattingEventArgs e)
         {
-            SatirRenklendir(dgvHastaGecmisi, e);
+            TemaYardimcisi.DurumSatiriRenklendir(dgvHastaGecmisi, e);
         }
 
         private void dgvAnormalListe_CellFormatting(object sender, DataGridViewCellFormattingEventArgs e)
         {
-            SatirRenklendir(dgvAnormalListe, e);
+            TemaYardimcisi.DurumSatiriRenklendir(dgvAnormalListe, e);
         }
 
         private void chkTarih_CheckedChanged(object sender, EventArgs e)
@@ -412,45 +358,7 @@ namespace WindowsFormsApp1
                 int anormal = gecmis.AsEnumerable().Count(r => Convert.ToString(r["Durum"]) != "Normal");
                 lblHastaOzeti.Text = $"Toplam Sonuç: {toplam} | Normal: {toplam - anormal} | Anormal: {anormal}";
 
-                // Aynı tahlil türündeki son iki ölçümü Olcum (-) operatörü ile otomatik karşılaştır
-                DataTable degisimTablosu = new DataTable();
-                degisimTablosu.Columns.Add("TahlilAdi", typeof(string));
-                degisimTablosu.Columns.Add("OncekiTarih", typeof(string));
-                degisimTablosu.Columns.Add("OncekiDeger", typeof(string));
-                degisimTablosu.Columns.Add("SonTarih", typeof(string));
-                degisimTablosu.Columns.Add("SonDeger", typeof(string));
-                degisimTablosu.Columns.Add("DegisimFarki", typeof(string));
-                degisimTablosu.Columns.Add("SonDurum", typeof(string));
-
-                var gruplar = gecmis.AsEnumerable()
-                    .GroupBy(r => Convert.ToString(r["TahlilAdi"]));
-
-                foreach (var g in gruplar)
-                {
-                    var sirali = g.OrderByDescending(r => Convert.ToDateTime(r["TahlilTarihi"])).ToList();
-                    if (sirali.Count < 2) continue;
-
-                    var son = sirali[0];
-                    var onceki = sirali[1];
-                    string birim = Convert.ToString(son["Birim"]);
-
-                    var olcumSon = new Olcum(Convert.ToDouble(son["Deger"]), birim);
-                    var olcumOnceki = new Olcum(Convert.ToDouble(onceki["Deger"]), birim);
-                    Olcum fark = olcumSon - olcumOnceki;
-                    string isaret = fark.Deger > 0 ? "+" : "";
-
-                    degisimTablosu.Rows.Add(
-                        g.Key,
-                        Convert.ToDateTime(onceki["TahlilTarihi"]).ToString("dd.MM.yyyy HH:mm"),
-                        olcumOnceki.ToString(),
-                        Convert.ToDateTime(son["TahlilTarihi"]).ToString("dd.MM.yyyy HH:mm"),
-                        olcumSon.ToString(),
-                        $"{isaret}{fark}",
-                        Convert.ToString(son["Durum"])
-                    );
-                }
-
-                dgvHastaDegisim.DataSource = degisimTablosu;
+                dgvHastaDegisim.DataSource = TemaYardimcisi.DegisimTablosuOlustur(gecmis);
             }
             catch (Exception ex)
             {
